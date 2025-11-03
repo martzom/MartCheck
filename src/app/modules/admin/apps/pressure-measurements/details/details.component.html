@@ -1,0 +1,188 @@
+<div class="flex flex-col flex-auto h-full">
+
+    <!-- Header -->
+    <div class="flex-0 flex flex-col border-b">
+        <div class="px-6 py-4 sm:px-8 sm:py-6">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center min-w-0">
+                    <div class="flex flex-col min-w-0 ml-4">
+                        <div class="text-lg font-semibold truncate">
+                            <span *ngIf="isNewMeasurement">Nueva Medición</span>
+                            <span *ngIf="!isNewMeasurement && isPreviewMode">Ver Medición</span>
+                            <span *ngIf="!isNewMeasurement && isEditMode">Editar Medición</span>
+                        </div>
+                        <div class="text-sm text-secondary">
+                            <span *ngIf="isNewMeasurement">Registra una nueva medición de presión arterial</span>
+                            <span *ngIf="!isNewMeasurement && isPreviewMode">Vista previa del registro de presión arterial</span>
+                            <span *ngIf="!isNewMeasurement && isEditMode">Edita la información de la medición</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button
+                        *ngIf="isPreviewMode"
+                        mat-flat-button
+                        [color]="'primary'"
+                        (click)="editMeasurement()"
+                        [matTooltip]="'Editar registro'">
+                        <mat-icon [svgIcon]="'heroicons_outline:pencil'"></mat-icon>
+                        <span class="ml-2">Editar</span>
+                    </button>
+                    <button
+                        mat-icon-button
+                        (click)="closeDrawer()"
+                        [matTooltip]="'Cerrar'">
+                        <mat-icon [svgIcon]="'heroicons_outline:x-mark'"></mat-icon>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Body -->
+    <div class="flex-1 overflow-y-auto">
+        <div class="p-6 sm:p-8">
+            <!-- Preview Mode -->
+            <div *ngIf="isPreviewMode && selectedMeasurement" class="flex flex-col gap-6">
+                <!-- Información Principal -->
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                        <div class="text-sm text-secondary mb-1">Presión Sistólica</div>
+                        <div class="text-2xl font-bold">{{ selectedMeasurement.systolic }} <span class="text-base font-normal text-secondary">mmHg</span></div>
+                    </div>
+                    <div class="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                        <div class="text-sm text-secondary mb-1">Presión Diastólica</div>
+                        <div class="text-2xl font-bold">{{ selectedMeasurement.diastolic }} <span class="text-base font-normal text-secondary">mmHg</span></div>
+                    </div>
+                </div>
+
+                <!-- Estado y Pulso -->
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                        <div class="text-sm text-secondary mb-1">Estado</div>
+                        <span [class]="getStatusClass(selectedMeasurement.status)" 
+                              class="px-3 py-1 rounded-full text-sm font-medium">
+                            {{ getStatusLabel(selectedMeasurement.status) }}
+                        </span>
+                    </div>
+                    <div class="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                        <div class="text-sm text-secondary mb-1">Pulso</div>
+                        <div class="text-xl font-semibold">{{ selectedMeasurement.pulse || 'N/A' }} <span class="text-base font-normal text-secondary">bpm</span></div>
+                    </div>
+                </div>
+
+                <!-- Información Adicional -->
+                <div class="space-y-4">
+                    <div>
+                        <div class="text-sm text-secondary mb-1">Fecha y Hora</div>
+                        <div class="font-medium">{{ selectedMeasurement.measurementDate | date:'dd/MM/yyyy HH:mm' }}</div>
+                    </div>
+                    <div>
+                        <div class="text-sm text-secondary mb-1">Ubicación</div>
+                        <div class="font-medium">{{ getLocationLabel(selectedMeasurement.location) }}</div>
+                    </div>
+                    <div *ngIf="selectedMeasurement.device">
+                        <div class="text-sm text-secondary mb-1">Dispositivo</div>
+                        <div class="font-medium">{{ selectedMeasurement.device }}</div>
+                    </div>
+                    <div *ngIf="selectedMeasurement.notes">
+                        <div class="text-sm text-secondary mb-1">Notas</div>
+                        <div class="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg whitespace-pre-wrap">{{ selectedMeasurement.notes }}</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Edit/Create Mode -->
+            <form *ngIf="isEditMode || isNewMeasurement" [formGroup]="measurementForm" class="flex flex-col gap-6">
+                
+                <!-- Fecha y Hora -->
+                <mat-form-field class="fuse-mat-dense" appearance="fill">
+                    <mat-label>Fecha y Hora</mat-label>
+                    <input matInput [matDatepicker]="picker" formControlName="measurementDate">
+                    <mat-datepicker-toggle matIconSuffix [for]="picker"></mat-datepicker-toggle>
+                    <mat-datepicker #picker></mat-datepicker>
+                    <mat-error *ngIf="measurementForm.get('measurementDate')?.hasError('required')">
+                        {{ getFieldError('measurementDate') }}
+                    </mat-error>
+                </mat-form-field>
+
+                <!-- Presión Sistólica -->
+                <mat-form-field class="fuse-mat-dense" appearance="fill">
+                    <mat-label>Presión Sistólica (máxima)</mat-label>
+                    <input matInput type="number" formControlName="systolic" placeholder="Ej: 120">
+                    <span matSuffix class="text-secondary ml-2">mmHg</span>
+                    <mat-error *ngIf="measurementForm.get('systolic')?.invalid && measurementForm.get('systolic')?.touched">
+                        {{ getFieldError('systolic') }}
+                    </mat-error>
+                    <mat-hint>Valor normal: 90-120 mmHg</mat-hint>
+                </mat-form-field>
+
+                <!-- Presión Diastólica -->
+                <mat-form-field class="fuse-mat-dense" appearance="fill">
+                    <mat-label>Presión Diastólica (mínima)</mat-label>
+                    <input matInput type="number" formControlName="diastolic" placeholder="Ej: 80">
+                    <span matSuffix class="text-secondary ml-2">mmHg</span>
+                    <mat-error *ngIf="measurementForm.get('diastolic')?.invalid && measurementForm.get('diastolic')?.touched">
+                        {{ getFieldError('diastolic') }}
+                    </mat-error>
+                    <mat-hint>Valor normal: 60-80 mmHg</mat-hint>
+                </mat-form-field>
+
+                <!-- Pulso -->
+                <mat-form-field class="fuse-mat-dense" appearance="fill">
+                    <mat-label>Pulso (latidos por minuto)</mat-label>
+                    <input matInput type="number" formControlName="pulse" placeholder="Ej: 72">
+                    <span matSuffix class="text-secondary ml-2">bpm</span>
+                    <mat-error *ngIf="measurementForm.get('pulse')?.invalid && measurementForm.get('pulse')?.touched">
+                        {{ getFieldError('pulse') }}
+                    </mat-error>
+                    <mat-hint>Valor normal: 60-100 bpm</mat-hint>
+                </mat-form-field>
+
+                <!-- Ubicación -->
+                <mat-form-field class="fuse-mat-dense" appearance="fill">
+                    <mat-label>Ubicación</mat-label>
+                    <mat-select formControlName="location">
+                        <mat-option *ngFor="let location of locations" [value]="location.value">
+                            {{ location.label }}
+                        </mat-option>
+                    </mat-select>
+                </mat-form-field>
+
+                <!-- Dispositivo -->
+                <mat-form-field class="fuse-mat-dense" appearance="fill">
+                    <mat-label>Dispositivo (opcional)</mat-label>
+                    <input matInput formControlName="device" placeholder="Ej: Omron M2">
+                    <mat-hint>Marca y modelo del dispositivo usado</mat-hint>
+                </mat-form-field>
+
+                <!-- Notas -->
+                <mat-form-field class="fuse-mat-dense" appearance="fill">
+                    <mat-label>Notas (opcional)</mat-label>
+                    <textarea matInput formControlName="notes" rows="4" placeholder="Notas adicionales sobre la medición..."></textarea>
+                </mat-form-field>
+
+            </form>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div *ngIf="isEditMode || isNewMeasurement" class="flex-0 flex items-center justify-between border-t px-6 py-4 sm:px-8">
+        <button
+            mat-button
+            type="button"
+            (click)="cancel()">
+            Cancelar
+        </button>
+        <button
+            mat-flat-button
+            [color]="'primary'"
+            [disabled]="measurementForm.invalid"
+            (click)="saveMeasurement()">
+            <mat-icon [svgIcon]="'heroicons_outline:check'"></mat-icon>
+            <span class="ml-2">Guardar</span>
+        </button>
+    </div>
+
+</div>
+

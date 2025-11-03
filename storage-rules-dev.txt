@@ -1,0 +1,19 @@
+// REGLAS DE FIREBASE STORAGE PARA DESARROLLO
+// ⚠️ ADVERTENCIA: Estas reglas permiten acceso completo a cualquier usuario
+// Solo usar durante desarrollo. NO usar en producción.
+
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Permitir acceso completo a las recetas PDF (solo desarrollo)
+    match /prescriptions/{userId}/{visitId}/{fileName} {
+      allow read, write: if true;
+    }
+    
+    // Para otros archivos, mantener restricciones
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
+

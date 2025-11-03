@@ -7,14 +7,23 @@ import { PreloadAllModules, provideRouter, withInMemoryScrolling, withPreloading
 import { provideFuse } from '@fuse';
 import { provideTransloco, TranslocoService } from '@ngneat/transloco';
 import { firstValueFrom } from 'rxjs';
+import { initializeApp, provideFirebaseApp } from '@angular/fire/app';
+import { getFirestore, provideFirestore } from '@angular/fire/firestore';
+import { getStorage, provideStorage } from '@angular/fire/storage';
 import { appRoutes } from 'app/app.routes';
 import { provideAuth } from 'app/core/auth/auth.provider';
 import { provideIcons } from 'app/core/icons/icons.provider';
 import { mockApiServices } from 'app/mock-api';
 import { TranslocoHttpLoader } from './core/transloco/transloco.http-loader';
+import { firebaseConfig } from './core/firebase/firebase.config';
 
 export const appConfig: ApplicationConfig = {
     providers: [
+        // Firebase
+        provideFirebaseApp(() => initializeApp(firebaseConfig)),
+        provideFirestore(() => getFirestore()),
+        provideStorage(() => getStorage()),
+        
         provideAnimations(),
         provideHttpClient(),
         provideRouter(appRoutes,
@@ -85,7 +94,7 @@ export const appConfig: ApplicationConfig = {
                 services: mockApiServices,
             },
             fuse   : {
-                layout : 'classy',
+                layout : 'compact',
                 scheme : 'light',
                 screens: {
                     sm: '600px',

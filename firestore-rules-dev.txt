@@ -1,0 +1,23 @@
+// REGLAS DE FIRESTORE PARA DESARROLLO
+// ⚠️ ADVERTENCIA: Estas reglas permiten acceso completo a cualquier usuario
+// Solo usar durante desarrollo. NO usar en producción.
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Permitir acceso completo a pressure-measurements (solo desarrollo)
+    match /pressure-measurements/{document=**} {
+      allow read, write: if true;
+    }
+    
+    // Permitir acceso completo a doctor-visits (solo desarrollo)
+    match /doctor-visits/{document=**} {
+      allow read, write: if true;
+    }
+    
+    // Para otras colecciones, mantener restricciones
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

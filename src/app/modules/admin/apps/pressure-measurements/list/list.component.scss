@@ -1,0 +1,54 @@
+// Estilos para la tabla
+table {
+    width: 100%;
+}
+
+th.mat-header-cell,
+td.mat-cell {
+    padding: 12px 16px;
+    text-align: left;
+}
+
+// Estilos para los estados de presión
+.status-normal {
+    @apply bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200;
+}
+
+.status-elevated {
+    @apply bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200;
+}
+
+.status-high-1 {
+    @apply bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200;
+}
+
+.status-high-2 {
+    @apply bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200;
+}
+
+.status-crisis {
+    @apply bg-red-200 text-red-900 dark:bg-red-950 dark:text-red-100 font-bold;
+}
+
+.status-low {
+    @apply bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200;
+}
+
+// Estilo para la tabla con elevation
+.mat-elevation-z8 {
+    overflow-x: auto;
+}
+
+// Asegurar que el drawer esté encima del contenido
+::ng-deep .mat-drawer-container {
+    position: relative;
+}
+
+::ng-deep .mat-drawer {
+    z-index: 1000 !important;
+}
+
+::ng-deep .mat-drawer-backdrop {
+    z-index: 999 !important;
+}
+

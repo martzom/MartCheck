@@ -1,0 +1,44 @@
+// REGLAS DE FIRESTORE PARA PRODUCCIÓN
+// Estas reglas requieren autenticación y verifican que el usuario sea el dueño del documento
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Reglas para mediciones de presión
+    match /pressure-measurements/{measurementId} {
+      // Permitir lectura si el usuario está autenticado y es el dueño
+      allow read: if request.auth != null && 
+                     (resource.data.userId == request.auth.uid || 
+                      request.auth.token.admin == true);
+      
+      // Permitir escritura si el usuario está autenticado y es el dueño
+      allow create: if request.auth != null && 
+                       request.resource.data.userId == request.auth.uid;
+      
+      allow update, delete: if request.auth != null && 
+                               (resource.data.userId == request.auth.uid || 
+                                request.auth.token.admin == true);
+    }
+    
+    // Reglas para visitas al doctor
+    match /doctor-visits/{visitId} {
+      // Permitir lectura si el usuario está autenticado y es el dueño
+      allow read: if request.auth != null && 
+                     (resource.data.userId == request.auth.uid || 
+                      request.auth.token.admin == true);
+      
+      // Permitir escritura si el usuario está autenticado y es el dueño
+      allow create: if request.auth != null && 
+                       request.resource.data.userId == request.auth.uid;
+      
+      allow update, delete: if request.auth != null && 
+                               (resource.data.userId == request.auth.uid || 
+                                request.auth.token.admin == true);
+    }
+    
+    // Para otras colecciones, denegar acceso
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

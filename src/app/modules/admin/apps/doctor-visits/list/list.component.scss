@@ -1,0 +1,13 @@
+// Asegurar que el drawer esté encima del contenido
+::ng-deep .mat-drawer-container {
+    position: relative;
+}
+
+::ng-deep .mat-drawer {
+    z-index: 1000 !important;
+}
+
+::ng-deep .mat-drawer-backdrop {
+    z-index: 999 !important;
+}
+

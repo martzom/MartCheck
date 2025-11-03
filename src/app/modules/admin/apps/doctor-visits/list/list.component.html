@@ -1,0 +1,147 @@
+<div class="absolute inset-0 flex flex-col min-w-0 overflow-hidden">
+
+    <mat-drawer-container
+        class="flex-auto h-full bg-card dark:bg-transparent"
+        (backdropClick)="onBackdropClicked()">
+
+        <!-- Drawer -->
+        <mat-drawer
+            class="w-full sm:w-128 dark:bg-gray-900"
+            [mode]="drawerMode"
+            [opened]="drawerOpened"
+            [position]="'end'"
+            [disableClose]="false"
+            (closed)="onDrawerClosed()"
+            #matDrawer>
+            <router-outlet></router-outlet>
+        </mat-drawer>
+
+        <mat-drawer-content class="flex flex-col">
+
+            <!-- Header -->
+            <div class="flex flex-col sm:flex-row flex-0 sm:items-center sm:justify-between p-6 sm:py-8 sm:px-10 border-b bg-card dark:bg-transparent">
+                <div class="flex-1 min-w-0">
+                    <!-- Breadcrumbs -->
+                    <div class="flex flex-wrap items-center font-medium">
+                        <div>
+                            <a class="whitespace-nowrap text-primary-500">Apps</a>
+                        </div>
+                        <div class="flex items-center ml-1 whitespace-nowrap">
+                            <a class="ml-1 whitespace-nowrap text-primary-500">Visitas al Doctor</a>
+                        </div>
+                    </div>
+                    <!-- Title -->
+                    <div class="mt-2">
+                        <h2 class="text-3xl md:text-4xl font-extrabold tracking-tight leading-7 sm:leading-10 truncate">
+                            Visitas al Doctor
+                        </h2>
+                    </div>
+                </div>
+                <!-- Actions -->
+                <div class="mt-4 sm:mt-0">
+                    <button
+                        mat-flat-button
+                        [color]="'primary'"
+                        (click)="createVisit()"
+                        [matTooltip]="'Agregar nueva visita (Ctrl+N)'">
+                        <mat-icon [svgIcon]="'heroicons_outline:plus'"></mat-icon>
+                        <span class="ml-2 mr-1">Nueva Visita</span>
+                    </button>
+                </div>
+            </div>
+
+    <!-- Main -->
+    <div class="flex-auto p-6 sm:p-10">
+        <div class="mat-elevation-z8">
+            <table mat-table [dataSource]="dataSource" class="w-full">
+
+                <!-- Fecha Column -->
+                <ng-container matColumnDef="date">
+                    <th mat-header-cell *matHeaderCellDef>Fecha</th>
+                    <td mat-cell *matCellDef="let element">
+                        {{ element.visitDate | date:'dd/MM/yyyy' }}
+                    </td>
+                </ng-container>
+
+                <!-- Ubicación Column -->
+                <ng-container matColumnDef="location">
+                    <th mat-header-cell *matHeaderCellDef>Ubicación</th>
+                    <td mat-cell *matCellDef="let element">
+                        <div>
+                            <div class="font-semibold">{{ element.location.name }}</div>
+                            <div class="text-sm text-secondary">{{ element.location.address }}</div>
+                        </div>
+                    </td>
+                </ng-container>
+
+                <!-- Doctor Column -->
+                <ng-container matColumnDef="doctor">
+                    <th mat-header-cell *matHeaderCellDef>Doctor</th>
+                    <td mat-cell *matCellDef="let element">
+                        <div *ngIf="element.doctor">
+                            <div class="font-semibold">{{ element.doctor.name }}</div>
+                            <div class="text-sm text-secondary" *ngIf="element.doctor.specialty">
+                                {{ element.doctor.specialty }}
+                            </div>
+                        </div>
+                        <span *ngIf="!element.doctor" class="text-secondary">-</span>
+                    </td>
+                </ng-container>
+
+                <!-- Tipo de Visita Column -->
+                <ng-container matColumnDef="visitType">
+                    <th mat-header-cell *matHeaderCellDef>Tipo</th>
+                    <td mat-cell *matCellDef="let element">
+                        <span class="px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
+                            {{ getVisitTypeLabel(element.visitType) }}
+                        </span>
+                    </td>
+                </ng-container>
+
+                <!-- Diagnóstico Column -->
+                <ng-container matColumnDef="diagnosis">
+                    <th mat-header-cell *matHeaderCellDef>Diagnóstico</th>
+                    <td mat-cell *matCellDef="let element">
+                        {{ element.diagnosis || '-' }}
+                    </td>
+                </ng-container>
+
+                <!-- Prescripción Column -->
+                <ng-container matColumnDef="prescription">
+                    <th mat-header-cell *matHeaderCellDef>Receta</th>
+                    <td mat-cell *matCellDef="let element">
+                        <a *ngIf="element.prescriptionUrl" 
+                           [href]="element.prescriptionUrl" 
+                           target="_blank"
+                           class="text-primary hover:underline flex items-center">
+                            <mat-icon [svgIcon]="'heroicons_outline:document-text'" class="mr-1"></mat-icon>
+                            Ver PDF
+                        </a>
+                        <a *ngIf="element.prescriptionBase64 && !element.prescriptionUrl"
+                           (click)="openPDF(element.prescriptionBase64, element.prescriptionFileName || 'receta.pdf'); $event.stopPropagation()"
+                           class="text-primary hover:underline flex items-center cursor-pointer">
+                            <mat-icon [svgIcon]="'heroicons_outline:document-text'" class="mr-1"></mat-icon>
+                            Ver PDF
+                        </a>
+                        <span *ngIf="!element.prescriptionUrl && !element.prescriptionBase64" class="text-secondary">-</span>
+                    </td>
+                </ng-container>
+
+                <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+                <tr mat-row *matRowDef="let row; columns: displayedColumns;" 
+                    (click)="viewVisit(row)" 
+                    class="cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800"></tr>
+            </table>
+
+            <mat-paginator [pageSizeOptions]="[5, 10, 20]"
+                          showFirstLastButtons
+                          aria-label="Seleccionar página de visitas">
+            </mat-paginator>
+        </div>
+    </div>
+
+        </mat-drawer-content>
+    </mat-drawer-container>
+
+</div>
+

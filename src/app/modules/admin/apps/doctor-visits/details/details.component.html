@@ -1,0 +1,369 @@
+<div class="flex flex-col flex-auto h-full">
+
+    <!-- Header -->
+    <div class="flex-0 flex flex-col border-b">
+        <div class="px-6 py-4 sm:px-8 sm:py-6">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center min-w-0">
+                    <div class="flex flex-col min-w-0 ml-4">
+                        <div class="text-lg font-semibold truncate">
+                            <span *ngIf="isNewVisit">Nueva Visita</span>
+                            <span *ngIf="!isNewVisit && isPreviewMode">Ver Visita</span>
+                            <span *ngIf="!isNewVisit && isEditMode">Editar Visita</span>
+                        </div>
+                        <div class="text-sm text-secondary">
+                            <span *ngIf="isNewVisit">Registra una nueva visita al doctor</span>
+                            <span *ngIf="!isNewVisit && isPreviewMode">Vista previa de la visita al doctor</span>
+                            <span *ngIf="!isNewVisit && isEditMode">Edita la información de la visita</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button
+                        *ngIf="isPreviewMode"
+                        mat-flat-button
+                        [color]="'primary'"
+                        (click)="editVisit()"
+                        [matTooltip]="'Editar registro'">
+                        <mat-icon [svgIcon]="'heroicons_outline:pencil'"></mat-icon>
+                        <span class="ml-2">Editar</span>
+                    </button>
+                    <button
+                        mat-icon-button
+                        (click)="closeDrawer()"
+                        [matTooltip]="'Cerrar'">
+                        <mat-icon [svgIcon]="'heroicons_outline:x-mark'"></mat-icon>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Body -->
+    <div class="flex-1 overflow-y-auto">
+        <div class="p-6 sm:p-8">
+            <!-- Preview Mode -->
+            <div *ngIf="isPreviewMode && selectedVisit" class="flex flex-col gap-6">
+                <!-- Información Principal -->
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                        <div class="text-sm text-secondary mb-1">Fecha de Visita</div>
+                        <div class="font-medium">{{ selectedVisit.visitDate | date:'dd/MM/yyyy' }}</div>
+                    </div>
+                    <div class="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                        <div class="text-sm text-secondary mb-1">Tipo de Visita</div>
+                        <div class="font-medium">{{ getVisitTypeLabel(selectedVisit.visitType) }}</div>
+                    </div>
+                </div>
+
+                <!-- Ubicación -->
+                <div class="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                    <div class="text-sm text-secondary mb-2">Ubicación</div>
+                    <div class="font-semibold">{{ selectedVisit.location.name }}</div>
+                    <div class="text-sm text-secondary">{{ selectedVisit.location.address }}</div>
+                    <div class="text-sm text-secondary" *ngIf="selectedVisit.location.city">
+                        {{ selectedVisit.location.city }}{{ selectedVisit.location.state ? ', ' + selectedVisit.location.state : '' }}
+                    </div>
+                </div>
+
+                <!-- Doctor -->
+                <div *ngIf="selectedVisit.doctor" class="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                    <div class="text-sm text-secondary mb-2">Doctor</div>
+                    <div class="font-semibold">{{ selectedVisit.doctor.name }}</div>
+                    <div class="text-sm text-secondary" *ngIf="selectedVisit.doctor.specialty">
+                        {{ selectedVisit.doctor.specialty }}
+                    </div>
+                    <div class="text-sm text-secondary" *ngIf="selectedVisit.doctor.license">
+                        Cédula: {{ selectedVisit.doctor.license }}
+                    </div>
+                </div>
+
+                <!-- Diagnóstico -->
+                <div *ngIf="selectedVisit.diagnosis">
+                    <div class="text-sm text-secondary mb-1">Diagnóstico</div>
+                    <div class="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">{{ selectedVisit.diagnosis }}</div>
+                </div>
+
+                <!-- Síntomas -->
+                <div *ngIf="selectedVisit.symptoms && selectedVisit.symptoms.length > 0">
+                    <div class="text-sm text-secondary mb-2">Síntomas</div>
+                    <div class="flex flex-wrap gap-2">
+                        <mat-chip *ngFor="let symptom of selectedVisit.symptoms">
+                            {{ symptom }}
+                        </mat-chip>
+                    </div>
+                </div>
+
+                <!-- Medicamentos -->
+                <div *ngIf="selectedVisit.medications && selectedVisit.medications.length > 0">
+                    <div class="text-sm text-secondary mb-2">Medicamentos</div>
+                    <div class="space-y-2">
+                        <div *ngFor="let med of selectedVisit.medications" class="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                            <div class="font-semibold">{{ med.name }}</div>
+                            <div class="text-sm text-secondary">{{ med.dosage }} - {{ med.frequency }} - {{ med.duration }}</div>
+                            <div class="text-sm text-secondary" *ngIf="med.notes">{{ med.notes }}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Receta PDF -->
+                <div *ngIf="selectedVisit.prescriptionUrl || selectedVisit.prescriptionBase64">
+                    <div class="text-sm text-secondary mb-2">Receta Médica</div>
+                    <a *ngIf="selectedVisit.prescriptionUrl"
+                       [href]="selectedVisit.prescriptionUrl" 
+                       target="_blank"
+                       class="inline-flex items-center gap-2 text-primary hover:underline">
+                        <mat-icon [svgIcon]="'heroicons_outline:document-text'"></mat-icon>
+                        <span>{{ selectedVisit.prescriptionFileName || 'Ver receta PDF' }}</span>
+                    </a>
+                    <a *ngIf="selectedVisit.prescriptionBase64 && !selectedVisit.prescriptionUrl"
+                       (click)="openPDF(selectedVisit.prescriptionBase64, selectedVisit.prescriptionFileName || 'receta.pdf')"
+                       class="inline-flex items-center gap-2 text-primary hover:underline cursor-pointer">
+                        <mat-icon [svgIcon]="'heroicons_outline:document-text'"></mat-icon>
+                        <span>{{ selectedVisit.prescriptionFileName || 'Ver receta PDF' }}</span>
+                    </a>
+                </div>
+
+                <!-- Notas -->
+                <div *ngIf="selectedVisit.notes">
+                    <div class="text-sm text-secondary mb-1">Notas</div>
+                    <div class="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg whitespace-pre-wrap">{{ selectedVisit.notes }}</div>
+                </div>
+            </div>
+
+            <!-- Edit/Create Mode -->
+            <form *ngIf="isEditMode || isNewVisit" [formGroup]="visitForm" class="flex flex-col gap-6">
+                
+                <!-- Fecha y Tipo de Visita -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <mat-form-field class="fuse-mat-dense" appearance="fill">
+                        <mat-label>Fecha de Visita</mat-label>
+                        <input matInput [matDatepicker]="visitPicker" formControlName="visitDate">
+                        <mat-datepicker-toggle matIconSuffix [for]="visitPicker"></mat-datepicker-toggle>
+                        <mat-datepicker #visitPicker></mat-datepicker>
+                        <mat-error *ngIf="visitForm.get('visitDate')?.hasError('required')">
+                            {{ getFieldError('visitDate') }}
+                        </mat-error>
+                    </mat-form-field>
+
+                    <mat-form-field class="fuse-mat-dense" appearance="fill">
+                        <mat-label>Tipo de Visita</mat-label>
+                        <mat-select formControlName="visitType">
+                            <mat-option *ngFor="let type of visitTypes" [value]="type.value">
+                                {{ type.label }}
+                            </mat-option>
+                        </mat-select>
+                        <mat-error *ngIf="visitForm.get('visitType')?.hasError('required')">
+                            {{ getFieldError('visitType') }}
+                        </mat-error>
+                    </mat-form-field>
+                </div>
+
+                <!-- Ubicación -->
+                <div class="border-t pt-4">
+                    <h4 class="text-lg font-semibold mb-4">Ubicación</h4>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <mat-form-field class="fuse-mat-dense" appearance="fill">
+                            <mat-label>Nombre de la Clínica/Hospital</mat-label>
+                            <input matInput formControlName="locationName" placeholder="Ej: Hospital General">
+                            <mat-error *ngIf="visitForm.get('locationName')?.hasError('required')">
+                                {{ getFieldError('locationName') }}
+                            </mat-error>
+                        </mat-form-field>
+
+                        <mat-form-field class="fuse-mat-dense" appearance="fill">
+                            <mat-label>Dirección</mat-label>
+                            <input matInput formControlName="locationAddress" placeholder="Ej: Av. Principal 123">
+                            <mat-error *ngIf="visitForm.get('locationAddress')?.hasError('required')">
+                                {{ getFieldError('locationAddress') }}
+                            </mat-error>
+                        </mat-form-field>
+
+                        <mat-form-field class="fuse-mat-dense" appearance="fill">
+                            <mat-label>Ciudad (opcional)</mat-label>
+                            <input matInput formControlName="locationCity">
+                        </mat-form-field>
+
+                        <mat-form-field class="fuse-mat-dense" appearance="fill">
+                            <mat-label>Estado (opcional)</mat-label>
+                            <input matInput formControlName="locationState">
+                        </mat-form-field>
+                    </div>
+                </div>
+
+                <!-- Doctor -->
+                <div class="border-t pt-4">
+                    <h4 class="text-lg font-semibold mb-4">Doctor (opcional)</h4>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <mat-form-field class="fuse-mat-dense" appearance="fill">
+                            <mat-label>Nombre del Doctor</mat-label>
+                            <input matInput formControlName="doctorName">
+                        </mat-form-field>
+
+                        <mat-form-field class="fuse-mat-dense" appearance="fill">
+                            <mat-label>Especialidad</mat-label>
+                            <input matInput formControlName="doctorSpecialty" placeholder="Ej: Cardiología">
+                        </mat-form-field>
+
+                        <mat-form-field class="fuse-mat-dense" appearance="fill">
+                            <mat-label>Cédula Profesional</mat-label>
+                            <input matInput formControlName="doctorLicense">
+                        </mat-form-field>
+                    </div>
+                </div>
+
+                <!-- Diagnóstico y Síntomas -->
+                <div class="border-t pt-4">
+                    <h4 class="text-lg font-semibold mb-4">Diagnóstico y Síntomas</h4>
+                    
+                    <mat-form-field class="fuse-mat-dense w-full" appearance="fill">
+                        <mat-label>Diagnóstico</mat-label>
+                        <textarea matInput formControlName="diagnosis" rows="3" placeholder="Diagnóstico del doctor..."></textarea>
+                    </mat-form-field>
+
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <label class="text-sm font-medium">Síntomas</label>
+                            <button mat-icon-button type="button" (click)="addSymptom()" [matTooltip]="'Agregar síntoma'">
+                                <mat-icon [svgIcon]="'heroicons_outline:plus'"></mat-icon>
+                            </button>
+                        </div>
+                        <div class="space-y-2">
+                            <mat-form-field 
+                                *ngFor="let symptom of symptomsArray.controls; let i = index" 
+                                class="fuse-mat-dense w-full" 
+                                appearance="fill">
+                                <mat-label>Síntoma {{ i + 1 }}</mat-label>
+                                <input matInput [formControl]="symptom">
+                                <button mat-icon-button matSuffix type="button" (click)="removeSymptom(i)">
+                                    <mat-icon [svgIcon]="'heroicons_outline:x-mark'"></mat-icon>
+                                </button>
+                            </mat-form-field>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Medicamentos -->
+                <div class="border-t pt-4">
+                    <h4 class="text-lg font-semibold mb-4">Medicamentos (opcional)</h4>
+                    <div class="space-y-4">
+                        <div 
+                            *ngFor="let medication of medicationsArray.controls; let i = index" 
+                            class="p-4 border rounded-lg">
+                            <div class="flex items-center justify-between mb-4">
+                                <span class="font-medium">Medicamento {{ i + 1 }}</span>
+                                <button mat-icon-button type="button" (click)="removeMedication(i)">
+                                    <mat-icon [svgIcon]="'heroicons_outline:trash'"></mat-icon>
+                                </button>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <mat-form-field class="fuse-mat-dense" appearance="fill">
+                                    <mat-label>Nombre del Medicamento</mat-label>
+                                    <input matInput [formControl]="medication.get('name')">
+                                </mat-form-field>
+
+                                <mat-form-field class="fuse-mat-dense" appearance="fill">
+                                    <mat-label>Dosificación</mat-label>
+                                    <input matInput [formControl]="medication.get('dosage')" placeholder="Ej: 500mg">
+                                </mat-form-field>
+
+                                <mat-form-field class="fuse-mat-dense" appearance="fill">
+                                    <mat-label>Frecuencia</mat-label>
+                                    <input matInput [formControl]="medication.get('frequency')" placeholder="Ej: Cada 8 horas">
+                                </mat-form-field>
+
+                                <mat-form-field class="fuse-mat-dense" appearance="fill">
+                                    <mat-label>Duración</mat-label>
+                                    <input matInput [formControl]="medication.get('duration')" placeholder="Ej: 7 días">
+                                </mat-form-field>
+
+                                <mat-form-field class="fuse-mat-dense md:col-span-2" appearance="fill">
+                                    <mat-label>Notas (opcional)</mat-label>
+                                    <textarea matInput [formControl]="medication.get('notes')" rows="2"></textarea>
+                                </mat-form-field>
+                            </div>
+                        </div>
+                        <button 
+                            mat-button 
+                            type="button"
+                            (click)="addMedication()">
+                            <mat-icon [svgIcon]="'heroicons_outline:plus'"></mat-icon>
+                            <span class="ml-2">Agregar Medicamento</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Receta PDF -->
+                <div class="border-t pt-4">
+                    <h4 class="text-lg font-semibold mb-4">Receta Médica (PDF)</h4>
+                    
+                    <div *ngIf="selectedVisit?.prescriptionUrl && !selectedFile" class="mb-4">
+                        <p class="text-sm text-secondary mb-2">Receta actual:</p>
+                        <a [href]="selectedVisit.prescriptionUrl" 
+                           target="_blank"
+                           class="inline-flex items-center gap-2 text-primary hover:underline">
+                            <mat-icon [svgIcon]="'heroicons_outline:document-text'"></mat-icon>
+                            <span>{{ selectedVisit.prescriptionFileName || 'Ver receta PDF' }}</span>
+                        </a>
+                    </div>
+
+                    <div *ngIf="selectedFile" class="mb-4 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <mat-icon [svgIcon]="'heroicons_outline:document-text'" class="text-primary"></mat-icon>
+                            <span class="font-medium">{{ selectedFile.name }}</span>
+                            <span class="text-sm text-secondary">({{ (selectedFile.size / 1024).toFixed(2) }} KB)</span>
+                        </div>
+                        <button mat-icon-button type="button" (click)="removeSelectedFile()">
+                            <mat-icon [svgIcon]="'heroicons_outline:x-mark'"></mat-icon>
+                        </button>
+                    </div>
+
+                    <div *ngIf="!selectedFile || (selectedFile && !selectedVisit?.prescriptionUrl)">
+                        <input 
+                            type="file" 
+                            accept="application/pdf"
+                            (change)="onFileSelected($event)"
+                            class="hidden"
+                            #fileInput>
+                        <button 
+                            mat-button 
+                            type="button"
+                            (click)="fileInput.click()"
+                            [disabled]="isUploading">
+                            <mat-icon [svgIcon]="'heroicons_outline:document-arrow-up'"></mat-icon>
+                            <span class="ml-2">{{ selectedFile ? 'Cambiar PDF' : 'Subir Receta PDF' }}</span>
+                        </button>
+                        <p class="text-xs text-secondary mt-2">Solo archivos PDF</p>
+                    </div>
+                </div>
+
+                <!-- Notas -->
+                <mat-form-field class="fuse-mat-dense" appearance="fill">
+                    <mat-label>Notas adicionales (opcional)</mat-label>
+                    <textarea matInput formControlName="notes" rows="4" placeholder="Notas sobre la visita..."></textarea>
+                </mat-form-field>
+
+            </form>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div *ngIf="isEditMode || isNewVisit" class="flex-0 flex items-center justify-between border-t px-6 py-4 sm:px-8">
+        <button
+            mat-button
+            type="button"
+            (click)="cancel()">
+            Cancelar
+        </button>
+        <button
+            mat-flat-button
+            [color]="'primary'"
+            [disabled]="visitForm.invalid || isUploading"
+            (click)="saveVisit()">
+            <mat-icon [svgIcon]="'heroicons_outline:check'"></mat-icon>
+            <span class="ml-2">{{ isUploading ? 'Guardando...' : 'Guardar' }}</span>
+        </button>
+    </div>
+
+</div>
+

@@ -1,0 +1,32 @@
+// REGLAS DE FIREBASE STORAGE PARA PRODUCCIÓN
+// Estas reglas requieren autenticación y verifican que el usuario sea el dueño del archivo
+
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Reglas para recetas PDF
+    match /prescriptions/{userId}/{visitId}/{fileName} {
+      // Permitir lectura si el usuario está autenticado y es el dueño
+      allow read: if request.auth != null && 
+                     (userId == request.auth.uid || 
+                      request.auth.token.admin == true);
+      
+      // Permitir escritura si el usuario está autenticado y es el dueño
+      allow write: if request.auth != null && 
+                      userId == request.auth.uid &&
+                      request.resource.contentType == 'application/pdf' &&
+                      request.resource.size < 10485760; // Max 10MB
+      
+      // Permitir eliminación si el usuario está autenticado y es el dueño
+      allow delete: if request.auth != null && 
+                       (userId == request.auth.uid || 
+                        request.auth.token.admin == true);
+    }
+    
+    // Para otros archivos, denegar acceso
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
+

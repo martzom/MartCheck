@@ -1,0 +1,134 @@
+<div class="absolute inset-0 flex flex-col min-w-0 overflow-hidden">
+
+    <mat-drawer-container
+        class="flex-auto h-full bg-card dark:bg-transparent"
+        (backdropClick)="onBackdropClicked()">
+
+        <!-- Drawer -->
+        <mat-drawer
+            class="w-full sm:w-128 dark:bg-gray-900"
+            [mode]="drawerMode"
+            [opened]="drawerOpened"
+            [position]="'end'"
+            [disableClose]="false"
+            (closed)="onDrawerClosed()"
+            #matDrawer>
+            <router-outlet></router-outlet>
+        </mat-drawer>
+
+        <mat-drawer-content class="flex flex-col">
+
+            <!-- Header -->
+            <div class="flex flex-col sm:flex-row flex-0 sm:items-center sm:justify-between p-6 sm:py-8 sm:px-10 border-b bg-card dark:bg-transparent">
+                <div class="flex-1 min-w-0">
+                    <!-- Breadcrumbs -->
+                    <div class="flex flex-wrap items-center font-medium">
+                        <div>
+                            <a class="whitespace-nowrap text-primary-500">Apps</a>
+                        </div>
+                        <div class="flex items-center ml-1 whitespace-nowrap">
+                            <a class="ml-1 whitespace-nowrap text-primary-500">Mediciones de Presión</a>
+                        </div>
+                    </div>
+                    <!-- Title -->
+                    <div class="mt-2">
+                        <h2 class="text-3xl md:text-4xl font-extrabold tracking-tight leading-7 sm:leading-10 truncate">
+                            Mediciones de Presión Arterial
+                        </h2>
+                    </div>
+                </div>
+                <!-- Actions -->
+                <div class="mt-4 sm:mt-0">
+                    <button
+                        mat-flat-button
+                        [color]="'primary'"
+                        (click)="createMeasurement()"
+                        [matTooltip]="'Agregar nueva medición (Ctrl+N)'">
+                        <mat-icon [svgIcon]="'heroicons_outline:plus'"></mat-icon>
+                        <span class="ml-2 mr-1">Nueva Medición</span>
+                    </button>
+                </div>
+            </div>
+
+    <!-- Main -->
+    <div class="flex-auto p-6 sm:p-10">
+        <div class="mat-elevation-z8">
+            <table mat-table [dataSource]="dataSource" class="w-full">
+
+                <!-- Fecha Column -->
+                <ng-container matColumnDef="date">
+                    <th mat-header-cell *matHeaderCellDef>Fecha y Hora</th>
+                    <td mat-cell *matCellDef="let element">
+                        {{ element.measurementDate | date:'dd/MM/yyyy HH:mm' }}
+                    </td>
+                </ng-container>
+
+                <!-- Sistólica Column -->
+                <ng-container matColumnDef="systolic">
+                    <th mat-header-cell *matHeaderCellDef>Sistólica</th>
+                    <td mat-cell *matCellDef="let element">
+                        <span class="font-semibold">{{ element.systolic }}</span> mmHg
+                    </td>
+                </ng-container>
+
+                <!-- Diastólica Column -->
+                <ng-container matColumnDef="diastolic">
+                    <th mat-header-cell *matHeaderCellDef>Diastólica</th>
+                    <td mat-cell *matCellDef="let element">
+                        <span class="font-semibold">{{ element.diastolic }}</span> mmHg
+                    </td>
+                </ng-container>
+
+                <!-- Pulso Column -->
+                <ng-container matColumnDef="pulse">
+                    <th mat-header-cell *matHeaderCellDef>Pulso</th>
+                    <td mat-cell *matCellDef="let element">
+                        {{ element.pulse ? element.pulse + ' bpm' : 'N/A' }}
+                    </td>
+                </ng-container>
+
+                <!-- Estado Column -->
+                <ng-container matColumnDef="status">
+                    <th mat-header-cell *matHeaderCellDef>Estado</th>
+                    <td mat-cell *matCellDef="let element">
+                        <span [class]="getStatusClass(element.status)" 
+                              class="px-2 py-1 rounded-full text-xs font-medium">
+                            {{ getStatusLabel(element.status) }}
+                        </span>
+                    </td>
+                </ng-container>
+
+                <!-- Ubicación Column -->
+                <ng-container matColumnDef="location">
+                    <th mat-header-cell *matHeaderCellDef>Ubicación</th>
+                    <td mat-cell *matCellDef="let element">
+                        {{ getLocationLabel(element.location) }}
+                    </td>
+                </ng-container>
+
+                <!-- Notas Column -->
+                <ng-container matColumnDef="notes">
+                    <th mat-header-cell *matHeaderCellDef>Notas</th>
+                    <td mat-cell *matCellDef="let element">
+                        {{ element.notes || '-' }}
+                    </td>
+                </ng-container>
+
+                <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+                <tr mat-row *matRowDef="let row; columns: displayedColumns;" 
+                    (click)="viewMeasurement(row)" 
+                    class="cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800"></tr>
+            </table>
+
+            <mat-paginator [pageSizeOptions]="[5, 10, 20]"
+                          showFirstLastButtons
+                          aria-label="Seleccionar página de mediciones">
+            </mat-paginator>
+        </div>
+    </div>
+
+        </mat-drawer-content>
+    </mat-drawer-container>
+
+</div>
+
